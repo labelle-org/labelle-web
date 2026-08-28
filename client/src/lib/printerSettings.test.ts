@@ -41,6 +41,7 @@ describe("pickPersisted", () => {
       backgroundColor: "blue",
       showMargins: true,
       cutMark: true,
+      autoCut: false,
       printerId: "usb:1",
     };
     expect(pickPersisted(settings)).toEqual({

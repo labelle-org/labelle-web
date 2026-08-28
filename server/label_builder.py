@@ -1,8 +1,7 @@
 import math
 import os
 from io import BytesIO
-
-from PIL import Image
+from typing import TYPE_CHECKING
 
 from labelle.lib.constants import (
     DEFAULT_BARCODE_TYPE,
@@ -12,15 +11,19 @@ from labelle.lib.constants import (
     Direction,
 )
 from labelle.lib.devices.dymo_labeler import DymoLabeler
+from PIL import Image
+
+if TYPE_CHECKING:
+    from labelle.lib.devices.usb_device import UsbDevice
 from labelle.lib.font_config import get_font_path
 from labelle.lib.render_engines.barcode import BarcodeRenderEngine
 from labelle.lib.render_engines.barcode_with_text import BarcodeWithTextRenderEngine
 from labelle.lib.render_engines.horizontally_combined import (
     HorizontallyCombinedRenderEngine,
 )
+from labelle.lib.render_engines.picture import PictureRenderEngine
 from labelle.lib.render_engines.print_payload import PrintPayloadRenderEngine
 from labelle.lib.render_engines.print_preview import PrintPreviewRenderEngine
-from labelle.lib.render_engines.picture import PictureRenderEngine
 from labelle.lib.render_engines.qr import QrRenderEngine
 from labelle.lib.render_engines.render_context import RenderContext
 from labelle.lib.render_engines.render_engine import RenderEngine
@@ -202,6 +205,7 @@ def _render_label(
         foreground_color=settings.get("foregroundColor", "black"),
         background_color=settings.get("backgroundColor", "white"),
         preview_show_margins=show_margins,
+        vertical_px_per_mm=dymo_labeler.height_px / dymo_labeler.tape_size_mm,
     )
     engine_cls = PrintPayloadRenderEngine if for_print else PrintPreviewRenderEngine
     output_engine = engine_cls(
@@ -218,9 +222,21 @@ def _render_label(
 
 
 def _prepare_render(
-    widgets: list[dict], settings: dict, upload_dir: str = "",
+    widgets: list[dict],
+    settings: dict,
+    upload_dir: str = "",
+    device: "UsbDevice | None" = None,
 ) -> tuple[DymoLabeler, RenderEngine, Direction, float, float]:
-    """Shared setup for rendering: build engines, parse settings, create labeler."""
+    """Shared setup for rendering: build engines, parse settings, create labeler.
+
+    `device`, when given, is an already-resolved, already-set-up printer:
+    the labeler is built via DymoLabeler.for_device so a model with its own
+    calibration/margins (e.g. DymoLabelManagerWirelessPnP) renders correctly
+    even before printing. Without one (a preview requested before a printer
+    is selected, or none is attached), falls back to the generic DymoLabeler
+    -- rendering doesn't strictly require a live device the way printing
+    does.
+    """
     engines = _build_render_engines(widgets, upload_dir)
     if not engines:
         raise ValueError("No renderable widgets provided")
@@ -232,17 +248,26 @@ def _prepare_render(
     min_payload_px = mm_to_payload_px(min_length_mm, margin_px)
     justify = Direction(settings.get("justify", "center"))
 
-    dymo_labeler = DymoLabeler(tape_size_mm=settings.get("tapeSizeMm", 12))
+    tape_size_mm = settings.get("tapeSizeMm", 12)
+    dymo_labeler = (
+        DymoLabeler.for_device(device, tape_size_mm=tape_size_mm)
+        if device is not None
+        else DymoLabeler(tape_size_mm=tape_size_mm)
+    )
 
     return dymo_labeler, render_engine, justify, margin_px, min_payload_px
 
 
 def render_preview(
-    widgets: list[dict], settings: dict, upload_dir: str = "", show_margins: bool = False,
+    widgets: list[dict],
+    settings: dict,
+    upload_dir: str = "",
+    show_margins: bool = False,
+    device: "UsbDevice | None" = None,
 ) -> Image.Image:
     """Render a color preview image from widgets."""
     dymo_labeler, render_engine, justify, margin_px, min_payload_px = _prepare_render(
-        widgets, settings, upload_dir
+        widgets, settings, upload_dir, device
     )
     return _render_label(
         dymo_labeler, render_engine, settings, justify, margin_px, min_payload_px,
@@ -251,11 +276,14 @@ def render_preview(
 
 
 def render_payload(
-    widgets: list[dict], settings: dict, upload_dir: str = "",
+    widgets: list[dict],
+    settings: dict,
+    upload_dir: str = "",
+    device: "UsbDevice | None" = None,
 ) -> Image.Image:
     """Render a B&W payload image ready for printing."""
     dymo_labeler, render_engine, justify, margin_px, min_payload_px = _prepare_render(
-        widgets, settings, upload_dir
+        widgets, settings, upload_dir, device
     )
     return _render_label(
         dymo_labeler, render_engine, settings, justify, margin_px, min_payload_px,
@@ -263,11 +291,17 @@ def render_payload(
     )
 
 
-def preview_label(widgets: list[dict], settings: dict, upload_dir: str = "") -> bytes:
+def preview_label(
+    widgets: list[dict],
+    settings: dict,
+    upload_dir: str = "",
+    device: "UsbDevice | None" = None,
+) -> bytes:
     """Build render engines from widgets and return a PNG preview as bytes."""
     bitmap = render_preview(
         widgets, settings, upload_dir,
         show_margins=settings.get("showMargins", True),
+        device=device,
     )
     buf = BytesIO()
     bitmap.save(buf, format="PNG")

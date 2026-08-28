@@ -120,6 +120,7 @@ describe("Settings", () => {
       backgroundColor: "white",
       showMargins: false,
       cutMark: false,
+      autoCut: false,
     });
   });
 });
@@ -193,6 +194,7 @@ describe("Load", () => {
       backgroundColor: "yellow",
       showMargins: true,
       cutMark: false,
+      autoCut: false,
     };
 
     useLabelStore.getState().loadLabel(widgets, settings);
@@ -216,6 +218,7 @@ describe("Load", () => {
       backgroundColor: "yellow",
       showMargins: true,
       cutMark: false,
+      autoCut: false,
       printerId: "serial:OTHER",
     };
 

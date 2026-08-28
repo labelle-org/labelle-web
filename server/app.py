@@ -41,16 +41,24 @@ if os.environ.get("LOG_LEVEL") is not None and not isinstance(
         "Unrecognized LOG_LEVEL=%r; using WARNING.", os.environ["LOG_LEVEL"]
     )
 
-from flask import Flask, Response, jsonify, request, send_from_directory
-from flask_cors import CORS
-from labelle.lib.constants import DEFAULT_MARGIN_PX
-from werkzeug.utils import secure_filename
-
 import power_save
 import printer_settings
 import usb_power
-from label_builder import paint_cut_mark_in_trailing_margin, preview_label, render_payload
-from printer_service import list_printers, print_bitmap, print_label
+from flask import Flask, Response, jsonify, request, send_from_directory
+from flask_cors import CORS
+from label_builder import (
+    paint_cut_mark_in_trailing_margin,
+    preview_label,
+    render_payload,
+)
+from labelle.lib.constants import DEFAULT_MARGIN_PX
+from printer_service import (
+    list_printers,
+    print_bitmap,
+    print_label,
+    resolve_device_for_render,
+)
+from werkzeug.utils import secure_filename
 
 # Seconds to wait after power-on before reading status, so the device has
 # time to re-enumerate on the USB bus.
@@ -130,7 +138,8 @@ def _print_label_with_cut_mark(
     already-allocated trailing blank — no extra tape consumed, dot
     sits in the middle of what would otherwise be the inter-label gap.
     """
-    bitmap = render_payload(widgets, settings, upload_dir=UPLOAD_DIR)
+    device = resolve_device_for_render(printer_id)
+    bitmap = render_payload(widgets, settings, upload_dir=UPLOAD_DIR, device=device)
     paint_cut_mark_in_trailing_margin(
         bitmap, margin_px=settings.get("marginPx", DEFAULT_MARGIN_PX)
     )
@@ -160,12 +169,16 @@ def api_preview():
     data = request.get_json(silent=True) or {}
     widgets = data.get("widgets")
     settings = data.get("settings", {})
+    printer_id = settings.get("printerId")  # Optional printer ID from settings
 
     if not widgets or not isinstance(widgets, list) or len(widgets) == 0:
         return jsonify(status="error", message="No widgets provided"), 400
 
     try:
-        png_bytes = preview_label(widgets, settings, upload_dir=UPLOAD_DIR)
+        device = resolve_device_for_render(printer_id)
+        png_bytes = preview_label(
+            widgets, settings, upload_dir=UPLOAD_DIR, device=device
+        )
         return app.response_class(png_bytes, mimetype="image/png")
     except Exception as e:
         traceback.print_exc()

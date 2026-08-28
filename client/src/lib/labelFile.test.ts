@@ -11,6 +11,7 @@ const settings: LabelSettings = {
   backgroundColor: "white",
   showMargins: false,
   cutMark: false,
+  autoCut: false,
   printerId: "serial:ABC123",
 };
 
