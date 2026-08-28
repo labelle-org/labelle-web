@@ -76,7 +76,7 @@ class TestStablePrinterId:
         # The same id list_printers emits must resolve back to the device.
         print_label(sample_widgets, sample_settings, printer_id="serial:ABC123")
         dev.setup.assert_called_once()
-        mock_labeler_cls.return_value.print.assert_called_once()
+        mock_labeler_cls.for_device.return_value.print.assert_called_once()
 
     @patch("printer_service.DeviceManager")
     def test_print_raises_when_serial_id_does_not_match(
@@ -306,7 +306,7 @@ class TestPrintStaleLibusbContextRecovery:
 
         mock_usb_power.invalidate_libusb_cache.assert_called_once()
         dev.setup.assert_called_once()
-        mock_labeler_cls.return_value.print.assert_called_once()
+        mock_labeler_cls.for_device.return_value.print.assert_called_once()
 
     @patch("printer_service.usb_power")
     @patch("printer_service.DeviceManager")
@@ -358,8 +358,8 @@ class TestPrintStaleLibusbContextRecovery:
     ):
         """print_bitmap is the path that actually failed in the field (the
         cut-mark print goes through it)."""
-        from PIL import Image
         from labelle.lib.devices.device_manager import DeviceManagerNoDevices
+        from PIL import Image
 
         dev = _fake_device(serial="ABC123")
         mock_dm = MagicMock()
@@ -374,7 +374,7 @@ class TestPrintStaleLibusbContextRecovery:
 
         mock_usb_power.invalidate_libusb_cache.assert_called_once()
         dev.setup.assert_called_once()
-        mock_labeler_cls.return_value.print.assert_called_once()
+        mock_labeler_cls.for_device.return_value.print.assert_called_once()
 
     @patch("printer_service.usb_power")
     @patch("printer_service.render_payload")

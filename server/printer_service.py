@@ -1,18 +1,16 @@
 import logging
 import traceback
 
-from PIL import Image
-
+import usb_power
+from config import get_virtual_printers
+from label_builder import render_payload, render_preview
 from labelle.lib.devices.device_manager import (
     DeviceManager,
     DeviceManagerError,
     DeviceManagerNoDevices,
 )
 from labelle.lib.devices.dymo_labeler import DymoLabeler
-
-import usb_power
-from config import get_virtual_printers
-from label_builder import render_payload, render_preview
+from PIL import Image
 from virtual_printer import VirtualPrinter
 
 logger = logging.getLogger(__name__)
@@ -217,6 +215,25 @@ def _resolve_device(printer_id: str | None):
     return device
 
 
+def resolve_device_for_render(printer_id: str | None):
+    """Best-effort device resolution for render-time calibration.
+
+    Some models (e.g. DymoLabelManagerWirelessPnP) have their own margins/
+    resolution; rendering (preview, or the cut-mark pass before printing)
+    should match what actually printing that same label would use. Unlike
+    _resolve_device, never raises: a virtual printer, an unresolvable
+    printer_id, or any scan failure just falls back to generic rendering,
+    since none of those should turn a preview request into an error the way
+    they'd correctly fail an actual print.
+    """
+    if printer_id and printer_id.startswith("virtual:"):
+        return None
+    try:
+        return _resolve_device(printer_id)
+    except Exception:
+        return None
+
+
 def print_label(
     widgets: list[dict], settings: dict, upload_dir: str = "", printer_id: str | None = None
 ) -> None:
@@ -252,11 +269,10 @@ def print_label(
 
     device.setup()
 
-    dymo_labeler = DymoLabeler(
-        tape_size_mm=settings.get("tapeSizeMm", 12),
-        device=device,
+    dymo_labeler = DymoLabeler.for_device(
+        device, tape_size_mm=settings.get("tapeSizeMm", 12)
     )
-    bitmap = render_payload(widgets, settings, upload_dir)
+    bitmap = render_payload(widgets, settings, upload_dir, device=device)
     dymo_labeler.print(bitmap)
 
 
@@ -318,8 +334,7 @@ def print_bitmap(
         return
 
     device.setup()
-    dymo_labeler = DymoLabeler(
-        tape_size_mm=settings.get("tapeSizeMm", 12),
-        device=device,
+    dymo_labeler = DymoLabeler.for_device(
+        device, tape_size_mm=settings.get("tapeSizeMm", 12)
     )
     dymo_labeler.print(bitmap)

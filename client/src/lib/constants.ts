@@ -1,6 +1,6 @@
 import type { BarcodeType, TapeSize } from "../types/label";
 
-export const TAPE_SIZES: TapeSize[] = [6, 9, 12, 19];
+export const TAPE_SIZES: TapeSize[] = [6, 9, 12, 19, 24];
 
 export const DEFAULT_MARGIN_PX = 56;
 export const DEFAULT_FONT_SCALE = 90;

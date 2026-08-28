@@ -1,4 +1,4 @@
-export type TapeSize = 6 | 9 | 12 | 19;
+export type TapeSize = 6 | 9 | 12 | 19 | 24;
 
 export type FontStyle = "regular" | "bold" | "italic" | "narrow";
 

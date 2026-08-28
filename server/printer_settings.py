@@ -23,7 +23,14 @@ import state_store
 # The subset we persist, with their allowed values. Deliberately the
 # "physical printer state" minimum — margin/justify/cutMark
 # are arguably label preferences and are left out until that's decided.
-_VALID_TAPE_SIZES = {6, 9, 12, 19}
+#
+# The union of every supported model's SUPPORTED_TAPE_SIZES_MM, not just
+# one -- 24mm is only valid for models that actually support it (e.g.
+# DymoLabelManagerWirelessPnP), and picking it for one that doesn't will
+# still fail at print time with a clear error. A fully correct fix would
+# query the selected device's own supported sizes instead of this static
+# set; out of scope here.
+_VALID_TAPE_SIZES = {6, 9, 12, 19, 24}
 _VALID_COLORS = {"white", "black", "yellow", "blue", "red", "green"}
 
 # Allowed values per persisted key. Single source of truth for both
