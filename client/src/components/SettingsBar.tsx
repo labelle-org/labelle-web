@@ -193,6 +193,15 @@ export function SettingsBar() {
         />
         Show margins
       </label>
+
+      <label className="flex items-center gap-1.5 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={settings.autoCut}
+          onChange={(e) => update({ autoCut: e.target.checked })}
+        />
+        Cut after printing
+      </label>
       </div>
     </details>
   );

@@ -36,6 +36,7 @@ const sampleSettings: LabelSettings = {
   backgroundColor: "white",
   showMargins: false,
   cutMark: false,
+  autoCut: false,
 };
 
 describe("fetchPrinters", () => {

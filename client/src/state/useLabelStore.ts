@@ -68,6 +68,7 @@ export const DEFAULT_SETTINGS: LabelSettings = {
   backgroundColor: "white",
   showMargins: false,
   cutMark: false,
+  autoCut: false,
 };
 
 export const useLabelStore = create<LabelStore>((set) => ({

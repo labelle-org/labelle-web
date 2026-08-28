@@ -105,6 +105,15 @@ export interface LabelSettings {
   // mode (visible only in BatchPanel) but stored here so it round-trips
   // through save/load with the rest of the label settings.
   cutMark: boolean;
+  // Send the printer's hardware cut command after printing (distinct from
+  // cutMark above, which just draws a line for a manual cut). Deliberately
+  // NOT in PersistedPrinterSettings despite being closer to "printer
+  // capability" than "label preference": some models crash if sent an
+  // unconditional cut with no cutter installed (labelle-org/labelle#81), so
+  // this defaults off and resets to off on reload/printer switch rather
+  // than silently following a printer selection to a unit that can't
+  // handle it.
+  autoCut: boolean;
   printerId?: string; // Optional printer ID for multi-printer setups
 }
 

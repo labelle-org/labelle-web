@@ -273,7 +273,7 @@ def print_label(
         device, tape_size_mm=settings.get("tapeSizeMm", 12)
     )
     bitmap = render_payload(widgets, settings, upload_dir, device=device)
-    dymo_labeler.print(bitmap)
+    dymo_labeler.print(bitmap, cut=settings.get("autoCut", False))
 
 
 def _bitmap_to_viewable(bitmap: Image.Image) -> Image.Image:
@@ -337,4 +337,4 @@ def print_bitmap(
     dymo_labeler = DymoLabeler.for_device(
         device, tape_size_mm=settings.get("tapeSizeMm", 12)
     )
-    dymo_labeler.print(bitmap)
+    dymo_labeler.print(bitmap, cut=settings.get("autoCut", False))
